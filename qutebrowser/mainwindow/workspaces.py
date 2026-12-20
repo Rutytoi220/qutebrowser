@@ -45,18 +45,27 @@ def default_icon_for(name: str, icons: dict[str, str]) -> str:
         return '💼'
     if 'music' in low or 'audio' in low:
         return '🎵'
-    if 'game' in low:
+    if 'game' in low or 'gaming' in low:
         return '🎮'
     if 'video' in low or 'yt' in low or 'media' in low:
         return '📺'
     return name[:1].upper() if name else '•'
 
 
+def _color_str(val: object, fallback: str) -> str:
+    if isinstance(val, QColor) and val.isValid():
+        return val.name()
+    if isinstance(val, str) and val.strip():
+        return val.strip()
+    return fallback
+
+
 def _rgba(hex_color: str, alpha: float) -> str:
+    a = max(0, min(255, int(round(alpha * 255))))
     c = QColor(hex_color)
     if not c.isValid():
-        return f'rgba(203, 166, 247, {alpha:.2f})'
-    return f'rgba({c.red()}, {c.green()}, {c.blue()}, {alpha:.2f})'
+        return f'rgba(203, 166, 247, {a})'
+    return f'rgba({c.red()}, {c.green()}, {c.blue()}, {a})'
 
 
 class WorkspaceIconPicker(QDialog):
@@ -72,11 +81,11 @@ class WorkspaceIconPicker(QDialog):
         self._index: int = 0
         self._buttons: list[QPushButton] = []
 
-        bar_bg = str(config.val.colors.tabs.bar.bg)
-        sel_bg = str(config.val.colors.tabs.selected.odd.bg)
-        fg = str(config.val.colors.tabs.selected.odd.fg)
-        accent = str(config.val.colors.tabs.indicator.start)
-        muted = str(config.val.colors.tabs.odd.fg)
+        bar_bg = _color_str(config.val.colors.tabs.bar.bg, '#11111b')
+        sel_bg = _color_str(config.val.colors.tabs.selected.odd.bg, '#313244')
+        fg = _color_str(config.val.colors.tabs.selected.odd.fg, '#cdd6f4')
+        accent = _color_str(config.val.colors.tabs.indicator.start, '#cba6f7')
+        muted = _color_str(config.val.colors.tabs.odd.fg, '#a6adc8')
 
         self.setStyleSheet(
             f'QDialog {{ background: {bar_bg}; border: 1px solid {accent}; border-radius: 10px; }}'
@@ -207,11 +216,11 @@ class WorkspaceBar(QWidget):
 
     def _style_colors(self) -> tuple[str, str, str, str, str]:
         try:
-            bar_bg = str(config.val.colors.tabs.bar.bg)
-            sel_bg = str(config.val.colors.tabs.selected.odd.bg)
-            sel_fg = str(config.val.colors.tabs.selected.odd.fg)
-            idle_fg = str(config.val.colors.tabs.odd.fg)
-            accent = str(config.val.colors.tabs.indicator.start)
+            bar_bg = _color_str(config.val.colors.tabs.bar.bg, '#11111b')
+            sel_bg = _color_str(config.val.colors.tabs.selected.odd.bg, '#313244')
+            sel_fg = _color_str(config.val.colors.tabs.selected.odd.fg, '#cdd6f4')
+            idle_fg = _color_str(config.val.colors.tabs.odd.fg, '#a6adc8')
+            accent = _color_str(config.val.colors.tabs.indicator.start, '#cba6f7')
             return bar_bg, sel_bg, sel_fg, idle_fg, accent
         except (AttributeError, KeyError):
             return '#11111b', '#313244', '#cdd6f4', '#a6adc8', '#cba6f7'
@@ -244,7 +253,7 @@ class WorkspaceBar(QWidget):
                     f'QPushButton {{'
                     f'  background: {active_bg};'
                     f'  color: #ffffff;'
-                    f'  border: 1.5px solid {accent};'
+                    f'  border: 1px solid {accent};'
                     f'  border-radius: 6px;'
                     f'  padding: 0px;'
                     f'  margin: 0px;'

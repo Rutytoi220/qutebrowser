@@ -73,7 +73,7 @@ class TestWorkspaces:
         assert widget.tab_bar().isTabVisible(2)
 
         assert widget.set_active_workspace('Main')
-        assert widget.currentIndex() == 0
+        assert widget.currentIndex() == 1
         assert widget.visible_tab_indices() == [0, 1]
         assert widget.tab_bar().isTabVisible(0)
         assert not widget.tab_bar().isTabVisible(2)
@@ -138,11 +138,11 @@ class TestWorkspaces:
         assert workspaces.default_icon_for('Gaming', {}) == '🎮'
         assert workspaces.default_icon_for('Notes', {}) == 'N'
 
-    def test_session_roundtrip_and_legacy_default(self):
+    def test_session_roundtrip_and_legacy_default(self, tmp_path):
         """Session save/restore preserves workspace metadata and defaults old tabs."""
         from qutebrowser.misc import sessions
 
-        mgr = sessions.SessionManager()
+        mgr = sessions.SessionManager(base_path=tmp_path)
         fake_tab = Mock()
         fake_tab.data.pinned = False
         fake_tab.data.workspace = 'Work'

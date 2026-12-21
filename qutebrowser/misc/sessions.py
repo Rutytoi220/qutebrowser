@@ -486,8 +486,11 @@ class SessionManager(QObject):
             if new_tab.data.pinned:
                 new_tab.set_pinned(True)
         tabbed_browser.widget.update_workspace_visibility()
-        if tab_to_focus is not None:
+        visible = tabbed_browser.widget.visible_tab_indices()
+        if tab_to_focus is not None and tab_to_focus in visible:
             tabbed_browser.widget.setCurrentIndex(tab_to_focus)
+        elif visible:
+            tabbed_browser.widget.setCurrentIndex(visible[0])
 
         window.show()
         if win.get('active', False):

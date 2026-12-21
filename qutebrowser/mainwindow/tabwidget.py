@@ -44,6 +44,7 @@ class TabWidget(QTabWidget):
 
     def __init__(self, win_id, parent=None):
         super().__init__(parent)
+        self._win_id = win_id
         bar = TabBar(win_id, self)
         self.setStyle(TabBarStyle())
         self.setTabBar(bar)
@@ -389,6 +390,8 @@ class TabWidget(QTabWidget):
                     if other_w._workspace_of(tab) != workspace:
                         continue
                     url = tab.url()
+                    if (not url.isValid() or url.isEmpty()) and len(tab.history) > 0:
+                        url = tab.history.current_item().url()
                     if url.isValid() and not url.isEmpty():
                         urls.append(url)
                 if urls:
@@ -603,6 +606,7 @@ class TabBar(QTabBar):
 
     def __init__(self, win_id, parent=None):
         super().__init__(parent)
+        self._win_id = win_id
         self._win_id = win_id
         self._our_style = TabBarStyle()
         self.setStyle(self._our_style)

@@ -258,6 +258,16 @@ class SessionManager(QObject):
                     data['history'][-1]['active'] = True
             else:
                 data['history'].append(item_data)
+        if not data['history']:
+            tab_url = tab.url()
+            if tab_url.isValid() and not tab_url.isEmpty():
+                data['history'].append({
+                    'url': bytes(tab_url.toEncoded()).decode('ascii'),
+                    'title': tab.title() or tab_url.toDisplayString(),
+                    'active': True,
+                    'pinned': tab.data.pinned,
+                    'workspace': tab.data.workspace or 'Main',
+                })
         return data
 
     def _save_all(self, *, only_window=None, with_private=False, with_history=True):

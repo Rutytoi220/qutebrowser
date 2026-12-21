@@ -55,6 +55,20 @@ class TabWidget(QTabWidget):
         self.workspaces: list[str] = ['Main']
         self.active_workspace: str = 'Main'
         self.workspace_icons: dict[str, str] = {}
+        try:
+            for other_id in sorted(objreg.window_registry):
+                if other_id == win_id:
+                    continue
+                other_tb = objreg.get('tabbed-browser', scope='window', window=other_id)
+                other_w = other_tb.widget
+                if other_w.workspaces:
+                    self.workspaces = list(other_w.workspaces)
+                    self.workspace_icons = dict(other_w.workspace_icons)
+                    if self.active_workspace not in self.workspaces:
+                        self.active_workspace = self.workspaces[0]
+                    break
+        except (KeyError, AttributeError):
+            pass
         self._workspace_bar = ws_mod.WorkspaceBar(self)
         self._workspace_bar.workspace_clicked.connect(self.set_active_workspace)
         self._workspace_bar.new_workspace_requested.connect(

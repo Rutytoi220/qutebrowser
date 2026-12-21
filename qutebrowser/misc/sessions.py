@@ -232,7 +232,10 @@ class SessionManager(QObject):
             active: Whether the tab is currently active.
             with_history: Include the tab's history.
         """
-        data: _JsonType = {'history': []}
+        data: _JsonType = {
+            'history': [],
+            'workspace': tab.data.workspace or 'Main',
+        }
         if active:
             data['active'] = True
 
@@ -380,6 +383,8 @@ class SessionManager(QObject):
 
     def _load_tab(self, new_tab, data):  # noqa: C901
         """Load yaml data into a newly opened tab."""
+        if data.get('workspace'):
+            new_tab.data.workspace = str(data['workspace'])
         entries = []
         lazy_load: MutableSequence[_JsonType] = []
         # use len(data['history'])

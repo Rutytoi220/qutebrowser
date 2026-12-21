@@ -404,8 +404,12 @@ window._qutebrowser.webelem = (function() {
 
     funcs.move_cursor_to_end = (id) => {
         const elem = elements[id];
-        elem.selectionStart = elem.value.length;
-        elem.selectionEnd = elem.value.length;
+        try {
+            elem.selectionStart = elem.value.length;
+            elem.selectionEnd = elem.value.length;
+        } catch (_err) {
+            // Some input types (e.g. "email", "number") do not support selection
+        }
     };
 
     funcs.delete = (id) => {

@@ -24,7 +24,7 @@ from qutebrowser.mainwindow import tabwidget, mainwindow
 from qutebrowser.browser import signalfilter, browsertab, history
 from qutebrowser.utils import (log, usertypes, utils, qtutils,
                                urlutils, message, jinja, version)
-from qutebrowser.misc import quitter, objects
+from qutebrowser.misc import quitter, objects, sessions
 
 
 @dataclasses.dataclass
@@ -212,6 +212,7 @@ class TabbedBrowser(QWidget):
         self.widget.new_tab_requested.connect(
             self.tabopen)  # type: ignore[arg-type,unused-ignore]
         self.widget.currentChanged.connect(self._on_current_changed)
+        self.widget.workspaces_changed.connect(self._on_workspaces_changed)
         self.cur_fullscreen_requested.connect(self.widget.tab_bar().maybe_hide)
 
         self.widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
@@ -755,6 +756,11 @@ class TabbedBrowser(QWidget):
         self.widget.update_tab_title(idx)
         if idx == self.widget.currentIndex():
             self._update_window_title()
+
+    @pyqtSlot()
+    def _on_workspaces_changed(self) -> None:
+        if sessions.session_manager is not None:
+            sessions.session_manager.save_autosave()
 
     @pyqtSlot()
     def _leave_modes_on_load(self):

@@ -36,6 +36,7 @@ class TabWidget(QTabWidget):
 
     tab_index_changed = pyqtSignal(int, int)
     new_tab_requested = pyqtSignal('QUrl', bool, bool)
+    workspaces_changed = pyqtSignal()
 
     # Strings for controlling the mute/audible text
     MUTE_STRING = '[M] '
@@ -308,6 +309,7 @@ class TabWidget(QTabWidget):
         else:
             self.workspace_icons.pop(target, None)
         self.update_workspace_visibility()
+        self.workspaces_changed.emit()
         return True
 
     def pick_workspace_icon(self, name: str | None = None) -> bool:
@@ -333,6 +335,7 @@ class TabWidget(QTabWidget):
             self.set_active_workspace(clean)
         else:
             self.update_workspace_visibility()
+            self.workspaces_changed.emit()
         return True
 
     def set_active_workspace(self, name: str) -> bool:
@@ -348,6 +351,7 @@ class TabWidget(QTabWidget):
                 self.setCurrentIndex(visible[0])
         else:
             self.new_tab_requested.emit(config.val.url.default_page, False, False)
+        self.workspaces_changed.emit()
         return True
 
     def cycle_workspace(self, step: int) -> str:
@@ -376,6 +380,7 @@ class TabWidget(QTabWidget):
         if old in self.workspace_icons:
             self.workspace_icons[new] = self.workspace_icons.pop(old)
         self.update_workspace_visibility()
+        self.workspaces_changed.emit()
         return True
 
     def delete_workspace(self, name: str | None = None) -> bool:
@@ -394,6 +399,7 @@ class TabWidget(QTabWidget):
             self.set_active_workspace(fallback)
         else:
             self.update_workspace_visibility()
+            self.workspaces_changed.emit()
         return True
 
     def move_tab_to_workspace(self, idx: int, name: str, follow: bool = False) -> bool:
@@ -412,6 +418,7 @@ class TabWidget(QTabWidget):
             visible = self.visible_tab_indices()
             if visible and self.currentIndex() not in visible:
                 self.setCurrentIndex(visible[0])
+            self.workspaces_changed.emit()
         return True
 
     def addTab(self, page, icon_or_text, text_or_empty=None):

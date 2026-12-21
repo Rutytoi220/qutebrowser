@@ -364,9 +364,38 @@ class TabWidget(QTabWidget):
             if self.currentIndex() not in visible:
                 self.setCurrentIndex(visible[0])
         else:
-            self.new_tab_requested.emit(config.val.url.default_page, False, False)
+            synced_urls = self._urls_from_other_windows(clean)
+            if synced_urls:
+                for idx_u, url in enumerate(synced_urls):
+                    self.new_tab_requested.emit(url, idx_u > 0, False)
+            else:
+                self.new_tab_requested.emit(config.val.url.default_page, False, False)
         self.workspaces_changed.emit()
         return True
+
+    def _urls_from_other_windows(self, workspace: str) -> list:
+        """Collect tab URLs for a workspace from other open windows (Zen-style)."""
+        urls = []
+        try:
+            for other_id in sorted(objreg.window_registry):
+                if other_id == self._win_id:
+                    continue
+                other_tb = objreg.get('tabbed-browser', scope='window', window=other_id)
+                other_w = other_tb.widget
+                for idx in range(other_w.count()):
+                    tab = other_w._tab_by_idx(idx)
+                    if tab is None:
+                        continue
+                    if other_w._workspace_of(tab) != workspace:
+                        continue
+                    url = tab.url()
+                    if url.isValid() and not url.isEmpty():
+                        urls.append(url)
+                if urls:
+                    break
+        except (KeyError, AttributeError):
+            pass
+        return urls
 
     def cycle_workspace(self, step: int) -> str:
         """Switch to the next/previous workspace (wrapping around)."""

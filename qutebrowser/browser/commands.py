@@ -1093,15 +1093,20 @@ class CommandDispatcher:
 
         assert isinstance(index, int)
 
-        if index < 0:
-            index = self._count() + index + 1
+        visible = self._tabbed_browser.widget.visible_tab_indices()
+        if not visible:
+            visible = list(range(self._count()))
 
-        if not no_last and index == self._current_index() + 1:
+        if index < 0:
+            index = len(visible) + index + 1
+
+        cur = self._current_index()
+        if not no_last and 1 <= index <= len(visible) and visible[index - 1] == cur:
             self._tab_focus_stack('last', show_error=False)
             return
 
-        if 1 <= index <= self._count():
-            self._set_current_index(index - 1)
+        if 1 <= index <= len(visible):
+            self._set_current_index(visible[index - 1])
         else:
             raise cmdutils.CommandError("There's no tab with index {}!".format(
                 index))

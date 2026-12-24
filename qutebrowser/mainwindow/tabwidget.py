@@ -7,6 +7,8 @@
 import functools
 import contextlib
 import dataclasses
+import json
+import os
 from typing import Any
 
 from qutebrowser.qt.core import (pyqtSignal, pyqtSlot, Qt, QSize, QRect, QPoint,
@@ -366,13 +368,74 @@ class TabWidget(QTabWidget):
                 self.setCurrentIndex(visible[0])
         else:
             synced_urls = self._urls_from_other_windows(clean)
+            if not synced_urls:
+                synced_urls = self._load_saved_workspace_urls(clean)
             if synced_urls:
                 for idx_u, url in enumerate(synced_urls):
                     self.new_tab_requested.emit(url, idx_u > 0, False)
             else:
                 self.new_tab_requested.emit(config.val.url.default_page, False, False)
+        self.save_workspace_snapshot()
         self.workspaces_changed.emit()
         return True
+
+    def _workspace_store_path(self) -> str:
+        from qutebrowser.utils import standarddir
+        return os.path.join(standarddir.data(), 'workspaces_tabs.json')
+
+    def save_workspace_snapshot(self) -> None:
+        """Persist non-empty workspace tab lists globally across window closes."""
+        try:
+            path = self._workspace_store_path()
+            data: dict[str, list[str]] = {}
+            if os.path.isfile(path):
+                with open(path, encoding='utf-8') as f:
+                    loaded = json.load(f)
+                if isinstance(loaded, dict):
+                    data = loaded
+            by_ws: dict[str, list[str]] = {}
+            for idx in range(self.count()):
+                tab = self._tab_by_idx(idx)
+                if tab is None:
+                    continue
+                ws = self._workspace_of(tab)
+                url = tab.url()
+                if not url.isValid() or url.isEmpty():
+                    continue
+                ustr = url.toString()
+                if ustr.startswith('about:'):
+                    continue
+                by_ws.setdefault(ws, []).append(ustr)
+            default_url = config.val.url.default_page.toString().rstrip('/')
+            changed = False
+            for ws, urls in by_ws.items():
+                if (len(urls) == 1 and urls[0].rstrip('/') == default_url
+                        and len(data.get(ws, [])) > 0):
+                    continue
+                if data.get(ws) != urls:
+                    data[ws] = urls
+                    changed = True
+            if changed:
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                tmp = path + '.tmp'
+                with open(tmp, 'w', encoding='utf-8') as f:
+                    json.dump(data, f, indent=2)
+                os.replace(tmp, path)
+        except Exception:
+            pass
+
+    def _load_saved_workspace_urls(self, workspace: str) -> list[QUrl]:
+        """Load persisted tab URLs for a workspace from workspaces_tabs.json."""
+        try:
+            path = self._workspace_store_path()
+            if not os.path.isfile(path):
+                return []
+            with open(path, encoding='utf-8') as f:
+                data = json.load(f)
+            raw = data.get(workspace) or []
+            return [QUrl(u) for u in raw if isinstance(u, str) and u.strip()]
+        except Exception:
+            return []
 
     def _urls_from_other_windows(self, workspace: str) -> list:
         """Collect tab URLs for a workspace from other open windows (Zen-style)."""

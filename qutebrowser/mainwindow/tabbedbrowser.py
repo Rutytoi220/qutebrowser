@@ -759,6 +759,7 @@ class TabbedBrowser(QWidget):
 
     @pyqtSlot()
     def _on_workspaces_changed(self) -> None:
+        self.widget.save_workspace_snapshot()
         if sessions.session_manager is not None:
             sessions.session_manager.save_autosave()
 
